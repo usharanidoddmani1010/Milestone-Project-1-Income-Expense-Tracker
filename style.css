@@ -1,7 +1,7 @@
 
-/* ------------------------------
-   1. Global Styles
--------------------------------- */
+/* ==================================
+   1. GLOBAL STYLES
+================================== */
 
 :root {
     --background: #f5f7fb;
@@ -30,7 +30,9 @@ body {
     transition: background 0.3s, color 0.3s;
 }
 
-button, input, select {
+button,
+input,
+select {
     font: inherit;
 }
 
@@ -38,9 +40,10 @@ button {
     cursor: pointer;
 }
 
-/* ------------------------------
-   2. Dark Theme
--------------------------------- */
+
+/* ==================================
+   2. DARK THEME
+================================== */
 
 body.dark {
     --background: #101522;
@@ -51,9 +54,10 @@ body.dark {
     --shadow: 0 5px 25px rgba(0, 0, 0, 0.15);
 }
 
-/* ------------------------------
-   3. Header
--------------------------------- */
+
+/* ==================================
+   3. HEADER
+================================== */
 
 .header {
     background: var(--surface);
@@ -115,9 +119,10 @@ body.dark {
     background: var(--primary-hover);
 }
 
-/* ------------------------------
-   4. Main Container
--------------------------------- */
+
+/* ==================================
+   4. MAIN CONTAINER
+================================== */
 
 .container {
     width: 86%;
@@ -148,9 +153,10 @@ body.dark {
     font-size: 14px;
 }
 
-/* ------------------------------
-   5. Summary Cards
--------------------------------- */
+
+/* ==================================
+   5. SUMMARY CARDS
+================================== */
 
 .summary-grid {
     display: grid;
@@ -214,9 +220,10 @@ body.dark {
     color: var(--primary);
 }
 
-/* ------------------------------
-   6. Dashboard Layout
--------------------------------- */
+
+/* ==================================
+   6. DASHBOARD LAYOUT
+================================== */
 
 .dashboard-grid {
     display: grid;
@@ -251,9 +258,10 @@ body.dark {
     line-height: 1.5;
 }
 
-/* ------------------------------
-   7. Form Styling
--------------------------------- */
+
+/* ==================================
+   7. FORM STYLING
+================================== */
 
 .form-group {
     margin-bottom: 18px;
@@ -303,6 +311,11 @@ body.dark {
     background: var(--primary-hover);
 }
 
+.submit-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
 .cancel-btn {
     width: 100%;
     margin-top: 10px;
@@ -324,9 +337,10 @@ body.dark {
     display: none !important;
 }
 
-/* ------------------------------
-   8. Transaction List
--------------------------------- */
+
+/* ==================================
+   8. TRANSACTION LIST
+================================== */
 
 .transaction-count {
     background: var(--background);
@@ -445,9 +459,10 @@ body.dark {
     border-color: var(--red);
 }
 
-/* ------------------------------
-   9. Empty State
--------------------------------- */
+
+/* ==================================
+   9. EMPTY STATE
+================================== */
 
 .empty-state {
     text-align: center;
@@ -470,9 +485,10 @@ body.dark {
     color: var(--muted);
 }
 
-/* ------------------------------
-   10. Expense Chart
--------------------------------- */
+
+/* ==================================
+   10. EXPENSE CATEGORY CHART
+================================== */
 
 .chart-panel {
     margin-top: 25px;
@@ -486,7 +502,7 @@ body.dark {
 
 .chart-row {
     display: grid;
-    grid-template-columns: 120px 1fr 100px;
+    grid-template-columns: 120px 1fr 110px;
     align-items: center;
     gap: 12px;
     font-size: 13px;
@@ -516,9 +532,55 @@ body.dark {
     padding: 15px 0;
 }
 
-/* ------------------------------
-   11. Footer
--------------------------------- */
+
+/* ==================================
+   11. CURRENCY CONVERTER
+================================== */
+
+.currency-panel {
+    margin-top: 25px;
+}
+
+.currency-form {
+    display: grid;
+    grid-template-columns: 1fr 200px;
+    align-items: end;
+    gap: 20px;
+}
+
+.conversion-result {
+    margin-top: 22px;
+    padding: 20px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+}
+
+.conversion-result h3 {
+    color: var(--primary);
+    font-size: 28px;
+    margin: 10px 0;
+}
+
+.conversion-result p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.conversion-result .rate-info {
+    margin-top: 10px;
+}
+
+.conversion-result .conversion-error {
+    color: var(--red);
+}
+
+
+/* ==================================
+   12. FOOTER
+================================== */
 
 .footer {
     text-align: center;
@@ -527,9 +589,10 @@ body.dark {
     font-size: 13px;
 }
 
-/* ------------------------------
-   12. Tablet Responsive
--------------------------------- */
+
+/* ==================================
+   13. TABLET RESPONSIVE
+================================== */
 
 @media (max-width: 900px) {
 
@@ -552,11 +615,13 @@ body.dark {
     .summary-card h2 {
         font-size: 22px;
     }
+
 }
 
-/* ------------------------------
-   13. Mobile Responsive
--------------------------------- */
+
+/* ==================================
+   14. MOBILE RESPONSIVE
+================================== */
 
 @media (max-width: 600px) {
 
@@ -633,8 +698,14 @@ body.dark {
     }
 
     .chart-row {
-        grid-template-columns: 85px 1fr 75px;
+        grid-template-columns: 75px 1fr 85px;
         gap: 7px;
         font-size: 11px;
     }
+
+    .currency-form {
+        grid-template-columns: 1fr;
+        gap: 5px;
+    }
+
 }

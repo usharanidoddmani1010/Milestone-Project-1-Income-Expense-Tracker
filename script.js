@@ -1,6 +1,6 @@
 
 /* ==================================
-   1. Select HTML Elements
+   1. SELECT HTML ELEMENTS
 ================================== */
 
 const transactionForm = document.getElementById("transactionForm");
@@ -32,16 +32,19 @@ const categoryChart = document.getElementById("categoryChart");
 const themeToggle = document.getElementById("themeToggle");
 const exportBtn = document.getElementById("exportBtn");
 
+const targetCurrency = document.getElementById("targetCurrency");
+const convertBtn = document.getElementById("convertBtn");
+const conversionResult = document.getElementById("conversionResult");
+
 
 /* ==================================
-   2. Initialize Application
+   2. INITIALIZE APPLICATION
 ================================== */
-
-// Retrieve previously saved transactions.
 
 let transactions = [];
 
 try {
+
     const savedTransactions = JSON.parse(
         localStorage.getItem("transactions")
     );
@@ -60,8 +63,15 @@ try {
         : [];
 
 } catch (error) {
+
     console.error("Unable to load transactions:", error);
+
+    transactions = [];
+
 }
+
+
+// Set today's date.
 
 dateInput.value = getTodayDate();
 
@@ -72,62 +82,111 @@ document.getElementById("currentDate").textContent =
         year: "numeric"
     });
 
+
+// Store the last fetched currency rate.
+
+let lastConversion = null;
+
+
+// Render the dashboard.
+
 renderDashboard();
 
 
 /* ==================================
-   3. Utility Functions
+   3. UTILITY FUNCTIONS
 ================================== */
 
 // Get today's date in YYYY-MM-DD format.
 
 function getTodayDate() {
+
     const today = new Date();
+
     const offset = today.getTimezoneOffset();
 
     return new Date(today.getTime() - offset * 60000)
         .toISOString()
         .split("T")[0];
+
 }
 
 
-// Format numbers as Indian Rupees.
+// Format amounts as Indian Rupees.
 
 function formatCurrency(amount) {
+
     return new Intl.NumberFormat("en-IN", {
         style: "currency",
         currency: "INR",
         minimumFractionDigits: 2
     }).format(amount);
+
 }
 
 
-// Save data in browser LocalStorage.
+// Save transactions in LocalStorage.
 
 function saveTransactions() {
-    localStorage.setItem(
-        "transactions",
-        JSON.stringify(transactions)
-    );
+
+    try {
+
+        localStorage.setItem(
+            "transactions",
+            JSON.stringify(transactions)
+        );
+
+    } catch (error) {
+
+        console.error("Unable to save transactions:", error);
+
+        alert("Unable to save data in browser storage.");
+
+    }
+
+}
+
+
+// Calculate current balance.
+
+function getCurrentBalance() {
+
+    const totalIncome = transactions
+        .filter(transaction => transaction.type === "income")
+        .reduce((total, transaction) =>
+            total + transaction.amount, 0);
+
+    const totalExpense = transactions
+        .filter(transaction => transaction.type === "expense")
+        .reduce((total, transaction) =>
+            total + transaction.amount, 0);
+
+    return totalIncome - totalExpense;
+
 }
 
 
 /* ==================================
-   4. Add or Update Transaction
+   4. ADD OR UPDATE TRANSACTION
 ================================== */
 
 transactionForm.addEventListener("submit", function(event) {
 
-    // Prevent the page from refreshing.
     event.preventDefault();
 
     const description = descriptionInput.value.trim();
+
     const amount = Number(amountInput.value);
+
     const type = typeInput.value;
+
     const category = categoryInput.value;
+
     const date = dateInput.value;
 
-    // Validate form fields.
+
+    // Validate all fields.
+
     if (
         !description ||
         !amountInput.value.trim() ||
@@ -137,34 +196,48 @@ transactionForm.addEventListener("submit", function(event) {
         !category ||
         !date
     ) {
+
         errorMessage.textContent =
             "Please fill in all fields correctly. Amount must be positive.";
+
         return;
+
     }
 
-    // Validate date format and prevent future dates.
+
+    // Validate date.
+
     const selectedDate = new Date(date + "T00:00:00");
+
+    const today = new Date(getTodayDate() + "T00:00:00");
 
     if (
         Number.isNaN(selectedDate.getTime()) ||
-        selectedDate > new Date(getTodayDate() + "T23:59:59")
+        selectedDate > today
     ) {
+
         errorMessage.textContent =
             "Please enter a valid date that is not in the future.";
+
         return;
+
     }
+
 
     errorMessage.textContent = "";
 
+
     const existingId = editIdInput.value;
+
 
     if (existingId) {
 
-        // Update an existing transaction.
+        // Update existing transaction.
 
         transactions = transactions.map(transaction => {
 
             if (transaction.id === existingId) {
+
                 return {
                     ...transaction,
                     description,
@@ -173,36 +246,49 @@ transactionForm.addEventListener("submit", function(event) {
                     category,
                     date
                 };
+
             }
 
             return transaction;
+
         });
 
     } else {
 
-        // Create a new transaction.
+        // Add new transaction.
 
         const newTransaction = {
+
             id: crypto.randomUUID(),
+
             description,
+
             amount,
+
             type,
+
             category,
+
             date
+
         };
 
         transactions.push(newTransaction);
+
     }
 
+
     saveTransactions();
+
     resetForm();
+
     renderDashboard();
 
 });
 
 
 /* ==================================
-   5. Reset Form
+   5. RESET FORM
 ================================== */
 
 function resetForm() {
@@ -220,20 +306,22 @@ function resetForm() {
     dateInput.value = getTodayDate();
 
     errorMessage.textContent = "";
+
 }
 
 
 /* ==================================
-   6. Display Transactions
+   6. DISPLAY TRANSACTIONS
 ================================== */
 
 function renderTransactions() {
 
-    // Apply search and filter.
-
     const searchTerm = searchInput.value.toLowerCase().trim();
 
     const selectedType = filterType.value;
+
+
+    // Search and filter transactions.
 
     const filteredTransactions = transactions
         .filter(transaction => {
@@ -247,32 +335,49 @@ function renderTransactions() {
                 transaction.type === selectedType;
 
             return matchesSearch && matchesType;
+
         })
         .sort((a, b) =>
             b.date.localeCompare(a.date)
         );
 
+
     transactionList.innerHTML = "";
+
 
     transactionCount.textContent =
         `${filteredTransactions.length} records`;
 
-    // Show empty state when there are no matching records.
+
+    // Display empty state.
 
     if (filteredTransactions.length === 0) {
 
-        transactionList.innerHTML = `
-            <div class="empty-state">
-                <div class="empty-icon">₹</div>
-                <h3>No transactions found</h3>
-                <p>Add a transaction or change your search filters.</p>
-            </div>
-        `;
+        const emptyState = document.createElement("div");
+
+        emptyState.className = "empty-state";
+
+        const icon = document.createElement("div");
+        icon.className = "empty-icon";
+        icon.textContent = "₹";
+
+        const heading = document.createElement("h3");
+        heading.textContent = "No transactions found";
+
+        const message = document.createElement("p");
+        message.textContent =
+            "Add a transaction or change your search filters.";
+
+        emptyState.append(icon, heading, message);
+
+        transactionList.appendChild(emptyState);
 
         return;
+
     }
 
-    // Generate transaction elements.
+
+    // Create transaction cards.
 
     filteredTransactions.forEach(transaction => {
 
@@ -282,7 +387,26 @@ function renderTransactions() {
 
         item.className = "transaction-item";
 
-        const icon = isIncome ? "↗" : "↘";
+
+        // Transaction icon.
+
+        const iconElement = document.createElement("div");
+
+        iconElement.className =
+            `transaction-icon ${isIncome ? "income-icon" : "expense-icon"}`;
+
+        iconElement.textContent = isIncome ? "↗" : "↘";
+
+
+        // Transaction details.
+
+        const details = document.createElement("div");
+
+        details.className = "transaction-details";
+
+        const title = document.createElement("h3");
+
+        title.textContent = transaction.description;
 
         const formattedDate = new Date(
             transaction.date + "T00:00:00"
@@ -292,63 +416,77 @@ function renderTransactions() {
             year: "numeric"
         });
 
-        // Build the transaction card safely.
-
-        const iconElement = document.createElement("div");
-        iconElement.className = `transaction-icon ${
-            isIncome ? "income-icon" : "expense-icon"
-        }`;
-        iconElement.textContent = icon;
-
-        const details = document.createElement("div");
-        details.className = "transaction-details";
-
-        const title = document.createElement("h3");
-        title.textContent = transaction.description;
-
         const metadata = document.createElement("p");
+
         metadata.textContent =
             `${transaction.category} • ${formattedDate}`;
 
         details.append(title, metadata);
 
+
+        // Amount and actions.
+
         const right = document.createElement("div");
+
         right.className = "transaction-right";
 
         const amountElement = document.createElement("div");
-        amountElement.className = `transaction-amount ${
-            isIncome ? "income-text" : "expense-text"
-        }`;
+
+        amountElement.className =
+            `transaction-amount ${isIncome ? "income-text" : "expense-text"}`;
 
         amountElement.textContent =
             `${isIncome ? "+" : "-"}${formatCurrency(transaction.amount)}`;
 
+
         const actions = document.createElement("div");
+
         actions.className = "transaction-actions";
 
+
+        // Edit button.
+
         const editButton = document.createElement("button");
+
         editButton.className = "action-btn";
+
         editButton.textContent = "Edit";
+
         editButton.type = "button";
+
         editButton.setAttribute(
             "aria-label",
             `Edit ${transaction.description}`
         );
+
         editButton.addEventListener("click", () => {
+
             editTransaction(transaction.id);
+
         });
 
+
+        // Delete button.
+
         const deleteButton = document.createElement("button");
+
         deleteButton.className = "action-btn delete-btn";
+
         deleteButton.textContent = "Delete";
+
         deleteButton.type = "button";
+
         deleteButton.setAttribute(
             "aria-label",
             `Delete ${transaction.description}`
         );
+
         deleteButton.addEventListener("click", () => {
+
             deleteTransaction(transaction.id);
+
         });
+
 
         actions.append(editButton, deleteButton);
 
@@ -364,32 +502,39 @@ function renderTransactions() {
 
 
 /* ==================================
-   7. Calculate Summary
+   7. CALCULATE SUMMARY
 ================================== */
 
 function calculateSummary() {
 
-    // Calculate total income.
+    // Calculate income.
 
     const totalIncome = transactions
         .filter(transaction => transaction.type === "income")
         .reduce((total, transaction) => {
+
             return total + transaction.amount;
+
         }, 0);
 
-    // Calculate total expenses.
+
+    // Calculate expenses.
 
     const totalExpense = transactions
         .filter(transaction => transaction.type === "expense")
         .reduce((total, transaction) => {
+
             return total + transaction.amount;
+
         }, 0);
 
-    // Calculate available balance.
+
+    // Calculate balance.
 
     const balance = totalIncome - totalExpense;
 
-    // Update HTML elements.
+
+    // Update summary cards.
 
     totalIncomeElement.textContent =
         formatCurrency(totalIncome);
@@ -404,20 +549,28 @@ function calculateSummary() {
 
 
 /* ==================================
-   8. Edit Transaction
+   8. EDIT TRANSACTION
 ================================== */
 
 function editTransaction(id) {
 
-    const transaction = transactions.find(item => item.id === id);
+    const transaction = transactions.find(
+        item => item.id === id
+    );
 
     if (!transaction) return;
 
+
     descriptionInput.value = transaction.description;
+
     amountInput.value = transaction.amount;
+
     typeInput.value = transaction.type;
+
     categoryInput.value = transaction.category;
+
     dateInput.value = transaction.date;
+
 
     editIdInput.value = transaction.id;
 
@@ -429,17 +582,17 @@ function editTransaction(id) {
 
     errorMessage.textContent = "";
 
-    // Bring form into view.
 
     transactionForm.scrollIntoView({
         behavior: "smooth",
         block: "center"
     });
+
 }
 
 
 /* ==================================
-   9. Delete Transaction
+   9. DELETE TRANSACTION
 ================================== */
 
 function deleteTransaction(id) {
@@ -450,24 +603,30 @@ function deleteTransaction(id) {
 
     if (!confirmDelete) return;
 
+
     transactions = transactions.filter(
         transaction => transaction.id !== id
     );
 
-    // Reset the form if the edited record is deleted.
+
+    // Reset form if currently editing deleted item.
 
     if (editIdInput.value === id) {
+
         resetForm();
+
     }
 
+
     saveTransactions();
+
     renderDashboard();
 
 }
 
 
 /* ==================================
-   10. Expense Category Chart
+   10. EXPENSE CATEGORY CHART
 ================================== */
 
 function renderCategoryChart() {
@@ -486,25 +645,37 @@ function renderCategoryChart() {
 
         }, {});
 
+
     const entries = Object.entries(categoryTotals);
 
     categoryChart.innerHTML = "";
 
+
     if (entries.length === 0) {
 
-        categoryChart.innerHTML = `
-            <p class="empty-chart">
-                Your expense chart will appear here.
-            </p>
-        `;
+        const message = document.createElement("p");
+
+        message.className = "empty-chart";
+
+        message.textContent =
+            "Your expense chart will appear here.";
+
+        categoryChart.appendChild(message);
 
         return;
+
     }
+
+
+    // Calculate total expenses.
 
     const total = entries.reduce(
         (sum, [, amount]) => sum + amount,
         0
     );
+
+
+    // Display category bars.
 
     entries
         .sort((a, b) => b[1] - a[1])
@@ -513,23 +684,35 @@ function renderCategoryChart() {
             const percentage = (amount / total) * 100;
 
             const row = document.createElement("div");
+
             row.className = "chart-row";
 
+
             const label = document.createElement("span");
+
             label.textContent = category;
 
+
             const bar = document.createElement("div");
+
             bar.className = "chart-bar";
 
+
             const fill = document.createElement("div");
+
             fill.className = "chart-fill";
+
             fill.style.width = `${percentage}%`;
 
             bar.appendChild(fill);
 
+
             const value = document.createElement("span");
+
             value.className = "chart-amount";
+
             value.textContent = formatCurrency(amount);
+
 
             row.append(label, bar, value);
 
@@ -541,7 +724,7 @@ function renderCategoryChart() {
 
 
 /* ==================================
-   11. Render Complete Dashboard
+   11. RENDER COMPLETE DASHBOARD
 ================================== */
 
 function renderDashboard() {
@@ -552,11 +735,19 @@ function renderDashboard() {
 
     renderCategoryChart();
 
+    // Update converted balance if a rate was fetched earlier.
+
+    if (lastConversion) {
+
+        displayConvertedBalance();
+
+    }
+
 }
 
 
 /* ==================================
-   12. Search and Filter Events
+   12. SEARCH AND FILTER
 ================================== */
 
 searchInput.addEventListener("input", renderTransactions);
@@ -565,17 +756,28 @@ filterType.addEventListener("change", renderTransactions);
 
 
 /* ==================================
-   13. Cancel Edit
+   13. CANCEL EDIT
 ================================== */
 
 cancelEditBtn.addEventListener("click", resetForm);
 
 
 /* ==================================
-   14. Dark / Light Mode
+   14. DARK / LIGHT MODE
 ================================== */
 
-let isDarkMode = localStorage.getItem("darkMode") === "true";
+let isDarkMode = false;
+
+try {
+
+    isDarkMode = localStorage.getItem("darkMode") === "true";
+
+} catch (error) {
+
+    console.error("Unable to read theme preference:", error);
+
+}
+
 
 function applyTheme() {
 
@@ -590,21 +792,38 @@ function applyTheme() {
 
 }
 
+
 applyTheme();
+
 
 themeToggle.addEventListener("click", () => {
 
     isDarkMode = !isDarkMode;
 
-    localStorage.setItem("darkMode", isDarkMode);
+    document.body.classList.toggle("dark", isDarkMode);
 
-    applyTheme();
+    themeToggle.textContent = isDarkMode ? "☀" : "☾";
+
+    themeToggle.setAttribute(
+        "aria-label",
+        isDarkMode ? "Switch to light mode" : "Switch to dark mode"
+    );
+
+    try {
+
+        localStorage.setItem("darkMode", isDarkMode);
+
+    } catch (error) {
+
+        console.error("Unable to save theme preference:", error);
+
+    }
 
 });
 
 
 /* ==================================
-   15. Export Transactions as CSV
+   15. EXPORT TRANSACTIONS AS CSV
 ================================== */
 
 exportBtn.addEventListener("click", () => {
@@ -614,7 +833,9 @@ exportBtn.addEventListener("click", () => {
         alert("There are no transactions to export.");
 
         return;
+
     }
+
 
     const headers = [
         "Description",
@@ -624,10 +845,12 @@ exportBtn.addEventListener("click", () => {
         "Date"
     ];
 
-    // Escape CSV values to handle commas and quotes.
+
+    // Escape CSV values.
 
     const escapeCSV = value =>
         `"${String(value).replace(/"/g, '""')}"`;
+
 
     const rows = transactions.map(transaction => [
 
@@ -639,24 +862,31 @@ exportBtn.addEventListener("click", () => {
 
     ]);
 
+
     const csvContent = [
+
         headers,
         ...rows
+
     ]
         .map(row => row.map(escapeCSV).join(","))
         .join("\r\n");
+
 
     const blob = new Blob(
         ["\uFEFF" + csvContent],
         { type: "text/csv;charset=utf-8;" }
     );
 
+
     const url = URL.createObjectURL(blob);
 
     const link = document.createElement("a");
 
     link.href = url;
+
     link.download = "fintrack-transactions.csv";
+
 
     document.body.appendChild(link);
 
@@ -667,5 +897,210 @@ exportBtn.addEventListener("click", () => {
     URL.revokeObjectURL(url);
 
     alert("Transactions exported successfully!");
+
+});
+
+
+/* ==================================
+   16. CURRENCY EXCHANGE API
+================================== */
+
+// Fetch exchange rate using Frankfurter API.
+
+// Base currency is INR.
+
+async function convertCurrency() {
+
+    const fromCurrency = "INR";
+
+    const toCurrency = targetCurrency.value;
+
+
+    // Disable button while fetching.
+
+    convertBtn.disabled = true;
+
+    convertBtn.textContent = "Converting...";
+
+    conversionResult.textContent =
+        "Fetching exchange rate...";
+
+
+    try {
+
+        // Send API request.
+
+        const response = await fetch(
+            `https://api.frankfurter.dev/v2/rate/${fromCurrency}/${toCurrency}`
+        );
+
+
+        // Check API response.
+
+        if (!response.ok) {
+
+            throw new Error(
+                `API request failed with status ${response.status}`
+            );
+
+        }
+
+
+        // Convert JSON response into JavaScript object.
+
+        const data = await response.json();
+
+
+        // Validate exchange rate.
+
+        if (
+            typeof data.rate !== "number" ||
+            !Number.isFinite(data.rate) ||
+            data.rate <= 0
+        ) {
+
+            throw new Error("Invalid exchange rate received.");
+
+        }
+
+
+        // Store exchange rate.
+
+        lastConversion = {
+
+            currency: toCurrency,
+
+            rate: data.rate,
+
+            date: data.date
+
+        };
+
+
+        // Display converted amount.
+
+        displayConvertedBalance();
+
+
+    } catch (error) {
+
+        console.error("Currency API error:", error);
+
+        lastConversion = null;
+
+        conversionResult.textContent =
+            "Currency conversion failed. Please check your internet connection and try again.";
+
+
+    } finally {
+
+        // Enable button again.
+
+        convertBtn.disabled = false;
+
+        convertBtn.textContent = "Convert Balance";
+
+    }
+
+}
+
+
+/* ==================================
+   17. DISPLAY CONVERTED BALANCE
+================================== */
+
+function displayConvertedBalance() {
+
+    if (!lastConversion) return;
+
+
+    // Get latest balance.
+
+    const balance = getCurrentBalance();
+
+
+    // Calculate converted amount.
+
+    const convertedAmount =
+        balance * lastConversion.rate;
+
+
+    // Format target currency.
+
+    const formattedAmount = new Intl.NumberFormat("en-US", {
+
+        style: "currency",
+
+        currency: lastConversion.currency
+
+    }).format(convertedAmount);
+
+
+    // Clear old result.
+
+    conversionResult.innerHTML = "";
+
+
+    const heading = document.createElement("p");
+
+    heading.textContent =
+        `Your current balance in ${lastConversion.currency}:`;
+
+
+    const amountElement = document.createElement("h3");
+
+    amountElement.textContent = formattedAmount;
+
+
+    const rateElement = document.createElement("p");
+
+    rateElement.className = "rate-info";
+
+    rateElement.textContent =
+        `1 INR = ${lastConversion.rate} ${lastConversion.currency}`;
+
+
+    const dateElement = document.createElement("p");
+
+    dateElement.textContent =
+        `Exchange rate date: ${lastConversion.date}`;
+
+
+    const noteElement = document.createElement("p");
+
+    noteElement.textContent =
+        "Reference exchange rate. Your INR balance is converted using the last fetched rate.";
+
+
+    conversionResult.append(
+
+        heading,
+
+        amountElement,
+
+        rateElement,
+
+        dateElement,
+
+        noteElement
+
+    );
+
+}
+
+
+// Handle currency conversion button.
+
+convertBtn.addEventListener("click", convertCurrency);
+
+
+// Clear previous result when target currency changes.
+
+targetCurrency.addEventListener("change", () => {
+
+    lastConversion = null;
+
+    conversionResult.textContent =
+        "Click Convert Balance to fetch the new exchange rate.";
 
 });
